@@ -73,7 +73,7 @@ struct JourneyView: View {
                 .font(.headline)
             // Stacks the buttons when large text makes the row too wide.
             ViewThatFits(in: .horizontal) {
-                HStack { nudgeButtons }
+                HStack(spacing: 6) { nudgeButtons }
                 VStack(alignment: .leading) { nudgeButtons }
             }
         }
@@ -90,7 +90,7 @@ struct JourneyView: View {
                 Label(nudge.rawValue, systemImage: nudge.symbolName)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 10)
                     .frame(minHeight: 44)
                     .background(Afterglow.card, in: Capsule())
             }

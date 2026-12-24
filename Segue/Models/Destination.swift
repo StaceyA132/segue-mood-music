@@ -28,8 +28,17 @@ nonisolated enum Destination: String, CaseIterable, Identifiable, Sendable {
     func end(from start: MoodPoint) -> MoodPoint {
         switch self {
         case .stay: start
-        case .lift: MoodPoint(pleasantness: 8.5, energy: 7)
-        case .calm: MoodPoint(pleasantness: 7.5, energy: 2)
+        case .lift:
+            // Someone who already feels great shouldn't be brought down.
+            MoodPoint(
+                pleasantness: max(8.5, start.pleasantness),
+                energy: start.pleasantness >= 5 ? max(7, start.energy) : 7
+            )
+        case .calm:
+            MoodPoint(
+                pleasantness: max(7.5, start.pleasantness),
+                energy: min(2, start.energy)
+            )
         }
     }
 }

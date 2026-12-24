@@ -2,6 +2,23 @@ import Foundation
 import Testing
 @testable import Segue
 
+struct DestinationTests {
+    @Test func liftNeverBringsAGoodMoodDown() {
+        let thrilled = MoodPoint(pleasantness: 9.5, energy: 9)
+        #expect(Destination.lift.end(from: thrilled) == thrilled)
+    }
+
+    @Test func calmNeverAddsEnergy() {
+        let still = MoodPoint(pleasantness: 9, energy: 1)
+        #expect(Destination.calm.end(from: still) == still)
+    }
+
+    @Test func liftSettlesAnger() {
+        let angry = MoodPoint(pleasantness: 1, energy: 9.5)
+        #expect(Destination.lift.end(from: angry) == MoodPoint(pleasantness: 8.5, energy: 7))
+    }
+}
+
 struct JourneyEditorTests {
     let library: [Song]
     let journey: Journey
