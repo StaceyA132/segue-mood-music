@@ -30,23 +30,8 @@ struct WordMoodReader: Sendable {
         return MoodReading(
             mood: MoodPoint(pleasantness: pleasantness, energy: energy),
             feelings: Array(feelings.prefix(3)),
-            destination: destination(in: words),
             source: .wordList
         )
-    }
-
-    private func destination(in words: [String]) -> Destination? {
-        let text = " " + words.joined(separator: " ") + " "
-        func mentions(_ phrases: [String]) -> Bool {
-            phrases.contains { text.contains(" \($0) ") }
-        }
-        if mentions(["calm down", "calm me", "need to relax", "want to relax", "help me sleep", "wind down"]) {
-            return .calm
-        }
-        if mentions(["cheer me up", "cheer up", "feel better", "lift me", "feel happy", "feel okay", "pump me up"]) {
-            return .lift
-        }
-        return nil
     }
 
     private static let negatives: Set<String> = [

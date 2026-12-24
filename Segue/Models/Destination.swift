@@ -2,11 +2,19 @@ import Foundation
 
 /// Where the person wants the music to take them.
 nonisolated enum Destination: String, CaseIterable, Identifiable, Sendable {
-    case stay = "Stay here"
     case lift = "Lift me up"
     case calm = "Calm me down"
+    case stay = "Stay here"
 
     var id: String { rawValue }
+
+    var symbolName: String {
+        switch self {
+        case .lift: "sun.max.fill"
+        case .calm: "moon.fill"
+        case .stay: "waveform"
+        }
+    }
 
     /// The spot on the mood map where the journey should end.
     func end(from start: MoodPoint) -> MoodPoint {

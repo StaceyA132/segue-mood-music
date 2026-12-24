@@ -40,15 +40,6 @@ struct WordMoodReaderTests {
         #expect(reading.mood.pleasantness < 5)
     }
 
-    @Test func noticesWhereTheyWantToGo() throws {
-        let calm = try #require(reader.read("anxious, help me calm down"))
-        let lift = try #require(reader.read("sad, cheer me up"))
-        let neither = try #require(reader.read("sad"))
-        #expect(calm.destination == .calm)
-        #expect(lift.destination == .lift)
-        #expect(neither.destination == nil)
-    }
-
     @Test func admitsWhenItDoesNotKnow() {
         #expect(reader.read("purple elephants") == nil)
     }

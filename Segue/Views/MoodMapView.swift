@@ -2,50 +2,84 @@ import SwiftUI
 
 /// The mood map. Tap or drag to say where you are.
 struct MoodMapView: View {
-    @Binding var start: MoodPoint
-    let journey: [Song]
+    @Binding var mood: MoodPoint
 
     var body: some View {
+        VStack(spacing: 8) {
+            Text("High energy")
+            map
+                .frame(height: 220)
+            HStack {
+                Text("Unpleasant")
+                Spacer()
+                Text("Low energy")
+                Spacer()
+                Text("Pleasant")
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(Afterglow.mutedText)
+        .accessibilityElement()
+        .accessibilityLabel("Mood map")
+        .accessibilityValue(
+            "Pleasantness \(Int(mood.pleasantness.rounded())) of 10, energy \(Int(mood.energy.rounded())) of 10"
+        )
+        .accessibilityActions {
+            Button("More pleasant") { move(pleasantness: 1, energy: 0) }
+            Button("Less pleasant") { move(pleasantness: -1, energy: 0) }
+            Button("More energy") { move(pleasantness: 0, energy: 1) }
+            Button("Less energy") { move(pleasantness: 0, energy: -1) }
+        }
+    }
+
+    private var map: some View {
         GeometryReader { proxy in
             let size = proxy.size
 
             ZStack {
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(.quaternary)
-
-                journeyLine(in: size)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-
-                ForEach(journey) { song in
-                    Circle()
-                        .fill(Color.accentColor)
-                        .frame(width: 10, height: 10)
-                        .position(spot(for: song.mood, in: size))
-                }
-
+                colors
                 Circle()
-                    .strokeBorder(Color.primary, lineWidth: 3)
-                    .frame(width: 28, height: 28)
-                    .position(spot(for: start, in: size))
+                    .fill(Afterglow.color(for: mood))
+                    .strokeBorder(Color.white, lineWidth: 3)
+                    .frame(width: 32, height: 32)
+                    .shadow(color: .black.opacity(0.4), radius: 6)
+                    .position(spot(for: mood, in: size))
             }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { start = mood(at: $0.location, in: size) }
+                    .onChanged { mood = moodPoint(at: $0.location, in: size) }
             )
         }
-        .accessibilityElement()
-        .accessibilityLabel("Mood map")
-        .accessibilityValue(
-            "Pleasantness \(Int(start.pleasantness.rounded())) of 10, energy \(Int(start.energy.rounded())) of 10"
-        )
+        .clipShape(RoundedRectangle(cornerRadius: Afterglow.cornerRadius))
     }
 
-    private func journeyLine(in size: CGSize) -> Path {
-        let points: [CGPoint] = journey.map { spot(for: $0.mood, in: size) }
-        var path = Path()
-        path.addLines(points)
-        return path
+    /// Paints the map with small squares of each mood's color.
+    private var colors: some View {
+        Canvas { context, size in
+            let steps = 24
+            let width = Double(size.width) / Double(steps)
+            let height = Double(size.height) / Double(steps)
+
+            for column in 0..<steps {
+                for row in 0..<steps {
+                    let pleasantness: Double = (Double(column) + 0.5) / Double(steps) * 10
+                    let energy: Double = 10 - (Double(row) + 0.5) / Double(steps) * 10
+                    let square = CGRect(
+                        x: Double(column) * width,
+                        y: Double(row) * height,
+                        width: width + 1, // overlap a little, so no gaps show
+                        height: height + 1
+                    )
+                    let color = Afterglow.color(for: MoodPoint(pleasantness: pleasantness, energy: energy))
+                    context.fill(Path(square), with: .color(color.opacity(0.75)))
+                }
+            }
+        }
+    }
+
+    private func move(pleasantness: Double, energy: Double) {
+        mood = MoodPoint(pleasantness: mood.pleasantness + pleasantness, energy: mood.energy + energy)
     }
 
     // Screens count down from the top, but energy should go up.
@@ -55,7 +89,7 @@ struct MoodMapView: View {
         return CGPoint(x: across * Double(size.width), y: down * Double(size.height))
     }
 
-    private func mood(at point: CGPoint, in size: CGSize) -> MoodPoint {
+    private func moodPoint(at point: CGPoint, in size: CGSize) -> MoodPoint {
         let width = max(Double(size.width), 1)
         let height = max(Double(size.height), 1)
         let across: Double = Double(point.x) / width

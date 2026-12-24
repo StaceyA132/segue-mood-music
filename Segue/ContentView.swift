@@ -1,149 +1,193 @@
+import SwiftData
 import SwiftUI
 
-/// A simple screen for trying out the mood reader and the song picker.
-/// The real design replaces it in step 3.
+/// The first screen: say how you feel and where you want to go.
 struct ContentView: View {
-    @State private var songs: [Song] = []
-    @State private var start = MoodPoint(pleasantness: 2, energy: 2.5)
-    @State private var destination = Destination.lift
-    @State private var journey: [Song] = []
+    private enum Notice {
+        case needsSupport
+        case unclear
+    }
+
+    @State private var library: [Song] = []
     @State private var couldNotLoad = false
 
     @State private var typedFeeling = ""
-    @State private var result: MoodResult?
+    @State private var mapMood = MoodPoint(pleasantness: 5, energy: 5)
+    @State private var usesMap = false
+    @State private var showsMap = false
+    @State private var destination = Destination.lift
+
+    @State private var notice: Notice?
     @State private var isReading = false
+    @State private var journey: Journey?
     @FocusState private var isTyping: Bool
+
+    private var hasTyped: Bool {
+        !typedFeeling.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                feelingSection
-
-                if result == .needsSupport {
-                    Section { SupportCard { result = nil } }
-                } else {
-                    mapSection
-                    destinationSection
-                    journeySection
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if notice == .needsSupport {
+                        SupportCard {
+                            typedFeeling = ""
+                            notice = nil
+                        }
+                    } else {
+                        questions
+                    }
+                }
+                .padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .foregroundStyle(Afterglow.text)
+            .background { GlowBackground(mood: mapMood) }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SavedView(library: library)
+                    } label: {
+                        Label("Favorites", systemImage: "heart")
+                    }
                 }
             }
-            .scrollDismissesKeyboard(.immediately)
-            .navigationTitle("Segue")
+            .navigationDestination(item: $journey) { journey in
+                JourneyView(library: library, journey: journey)
+            }
         }
-        .task { loadSongs() }
-        .onChange(of: start) { rebuild() }
-        .onChange(of: destination) { rebuild() }
+        .tint(Afterglow.text)
+        .preferredColorScheme(.dark)
+        .task { loadLibrary() }
+        // Whatever they used last, typing or the map, is what counts.
+        .onChange(of: typedFeeling) {
+            usesMap = false
+            notice = nil
+        }
     }
 
-    private var feelingSection: some View {
-        Section("How do you feel?") {
-            TextField("Tired but kind of hopeful", text: $typedFeeling, axis: .vertical)
-                .focused($isTyping)
-            Button(action: readFeeling) {
-                if isReading {
-                    ProgressView()
-                } else {
-                    Label("Find my mood", systemImage: "sparkles")
+    @ViewBuilder private var questions: some View {
+        Text("How are you feeling?")
+            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+            .accessibilityAddTraits(.isHeader)
+
+        TextField(
+            "Your feeling",
+            text: $typedFeeling,
+            prompt: Text("Tired but kind of hopeful").foregroundStyle(Afterglow.mutedText),
+            axis: .vertical
+        )
+        .font(.title3)
+        .lineLimit(2...6)
+        .focused($isTyping)
+        .afterglowCard()
+
+        if notice == .unclear {
+            Text("I couldn't tell from that. Try a few more words, or tap the map.")
+        }
+
+        DisclosureGroup("Or show me on the map", isExpanded: $showsMap) {
+            MoodMapView(mood: Binding(
+                get: { mapMood },
+                set: { newMood in
+                    mapMood = newMood
+                    usesMap = true
+                    notice = nil
+                    isTyping = false
                 }
-            }
-            .disabled(isReading || typedFeeling.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            ))
+            .padding(.top, 12)
+        }
 
-            if case .mood(let reading) = result {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sounds like: \(reading.feelings.joined(separator: ", "))")
-                    Text(reading.source == .ai ? "Read by Apple's on-device AI" : "Read by the backup word list")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            } else if result == .unclear {
-                Text("I couldn't tell from that. Try a few more words, or tap the map.")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Where to?")
+                .font(.headline)
+            ForEach(Destination.allCases) { destinationButton($0) }
+        }
+
+        if couldNotLoad {
+            Text("The song list could not be opened. Check songs.json for a typo.")
+        }
+
+        Button(action: start) {
+            if isReading {
+                ProgressView().tint(Afterglow.background)
+            } else {
+                Text("Take me there")
             }
         }
+        .buttonStyle(AfterglowButtonStyle())
+        .disabled(isReading || library.isEmpty || !(hasTyped || usesMap))
     }
 
-    private var mapSection: some View {
-        Section {
-            MoodMapView(start: $start, journey: journey)
-                .frame(height: 260)
-                .padding(.vertical, 8)
-        } header: {
-            Text("Where are you now?")
-        } footer: {
-            Text("Left is unpleasant, right is pleasant. Bottom is low energy, top is high energy.")
-        }
-    }
+    private func destinationButton(_ option: Destination) -> some View {
+        let isChosen = option == destination
 
-    private var destinationSection: some View {
-        Section {
-            Picker("Where to?", selection: $destination) {
-                ForEach(Destination.allCases) { Text($0.rawValue).tag($0) }
+        return Button {
+            destination = option
+        } label: {
+            HStack {
+                Label(option.rawValue, systemImage: option.symbolName)
+                Spacer()
+                if isChosen { Image(systemName: "checkmark") }
             }
-            Button("Try different songs", systemImage: "shuffle", action: rebuild)
-        }
-    }
-
-    private var journeySection: some View {
-        Section("Your journey") {
-            if couldNotLoad {
-                Text("The song list could not be opened. Check songs.json for a typo.")
+            .font(.body.weight(isChosen ? .semibold : .regular))
+            .padding(.horizontal, 20)
+            .frame(minHeight: 52)
+            .background(Afterglow.card, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(Afterglow.text, lineWidth: isChosen ? 2 : 0)
             }
-            ForEach(journey) { SongRow(song: $0) }
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    private func readFeeling() {
-        // Close the keyboard so it doesn't cover the map and songs.
+    private func start() {
         isTyping = false
+        if usesMap {
+            beginJourney(from: mapMood, feelings: [])
+            return
+        }
+
         isReading = true
         Task {
-            let newResult = await MoodReader().read(typedFeeling)
-            if case .mood(let reading) = newResult {
-                start = reading.mood
-                destination = reading.destination ?? destination
-            }
-            result = newResult
+            let result = await MoodReader().read(typedFeeling)
             isReading = false
+            switch result {
+            case .mood(let reading):
+                mapMood = reading.mood
+                beginJourney(from: reading.mood, feelings: reading.feelings)
+            case .needsSupport:
+                notice = .needsSupport
+            case .unclear:
+                notice = .unclear
+                showsMap = true
+            }
         }
     }
 
-    private func loadSongs() {
+    private func beginJourney(from mood: MoodPoint, feelings: [String]) {
+        let end = destination.end(from: mood)
+        journey = Journey(
+            feelings: feelings,
+            destination: destination,
+            songs: JourneyBuilder(songs: library).journey(from: mood, to: end)
+        )
+    }
+
+    private func loadLibrary() {
         do {
-            songs = try SongLibrary.load()
-            rebuild()
+            library = try SongLibrary.load()
         } catch {
             couldNotLoad = true
-        }
-    }
-
-    private func rebuild() {
-        journey = JourneyBuilder(songs: songs)
-            .journey(from: start, to: destination.end(from: start))
-    }
-}
-
-private struct SongRow: View {
-    let song: Song
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(song.title).font(.headline)
-                Text(song.artist).foregroundStyle(.secondary)
-                Text(song.feelings.joined(separator: ", "))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let url = song.appleMusicSearchURL {
-                Link(destination: url) {
-                    Image(systemName: "arrow.up.forward.app")
-                }
-                .accessibilityLabel("Open \(song.title) in Apple Music")
-            }
         }
     }
 }
 
 #Preview {
     ContentView()
+        .modelContainer(for: SavedSong.self, inMemory: true)
 }

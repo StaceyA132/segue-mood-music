@@ -14,19 +14,8 @@ struct MoodAnswer {
     @Guide(description: "How much energy they feel right now. 0 is drained or very still, 5 is ordinary, 10 is furious, panicked or thrilled", .range(0...10))
     var energy: Int
 
-    @Guide(description: "What they want the music to do. Use notSaid unless they clearly ask")
-    var wish: MoodWish
-
     @Guide(description: "True only if they may hurt themselves or want to die. Ordinary sadness, stress and anger are false")
     var mayBeInDanger: Bool
-}
-
-@Generable
-enum MoodWish {
-    case stayInThisMood
-    case feelHappier
-    case calmDown
-    case notSaid
 }
 
 /// Reads a mood with Apple's on-device model.
@@ -49,18 +38,8 @@ struct AIMoodReader: Sendable {
         return .mood(MoodReading(
             mood: MoodPoint(pleasantness: Double(answer.pleasantness), energy: Double(answer.energy)),
             feelings: answer.feelings.map { $0.lowercased() },
-            destination: Self.destination(for: answer.wish),
             source: .ai
         ))
-    }
-
-    static func destination(for wish: MoodWish) -> Destination? {
-        switch wish {
-        case .stayInThisMood: .stay
-        case .feelHappier: .lift
-        case .calmDown: .calm
-        case .notSaid: nil
-        }
     }
 
     // Don't copy sentences from test-feelings.json into these examples.

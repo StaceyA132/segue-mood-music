@@ -9,9 +9,6 @@ struct MoodReading: Equatable, Sendable {
 
     let mood: MoodPoint
     let feelings: [String]
-
-    /// Where they said they want to go. `nil` when they didn't say.
-    let destination: Destination?
     let source: Source
 }
 
