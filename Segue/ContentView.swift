@@ -8,6 +8,8 @@ struct ContentView: View {
         case unclear
     }
 
+    @Environment(\.modelContext) private var modelContext
+
     @State private var library: [Song] = []
     @State private var couldNotLoad = false
 
@@ -45,6 +47,13 @@ struct ContentView: View {
             .foregroundStyle(Afterglow.text)
             .background { GlowBackground(mood: mapMood) }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        SkyView(library: library)
+                    } label: {
+                        Label("Your sky", systemImage: "moon.stars")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         SavedView(library: library)
@@ -101,7 +110,7 @@ struct ContentView: View {
         }
 
         VStack(alignment: .leading, spacing: 12) {
-            Text("Where to?")
+            Text("How do you want to feel after 8 songs?")
                 .font(.headline)
             ForEach(Destination.allCases) { destinationButton($0) }
         }
@@ -127,19 +136,28 @@ struct ContentView: View {
         return Button {
             destination = option
         } label: {
-            HStack {
-                Label(option.rawValue, systemImage: option.symbolName)
+            HStack(spacing: 14) {
+                Image(systemName: option.symbolName)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.rawValue)
+                        .font(.body.weight(.semibold))
+                    Text(option.explanation)
+                        .font(.subheadline)
+                        .foregroundStyle(Afterglow.mutedText)
+                }
+                .multilineTextAlignment(.leading)
                 Spacer()
                 if isChosen { Image(systemName: "checkmark") }
             }
-            .font(.body.weight(isChosen ? .semibold : .regular))
             .padding(.horizontal, 20)
-            .frame(minHeight: 52)
-            .background(Afterglow.card, in: Capsule())
+            .padding(.vertical, 12)
+            .background(Afterglow.card, in: RoundedRectangle(cornerRadius: Afterglow.cornerRadius))
             .overlay {
-                Capsule().strokeBorder(Afterglow.text, lineWidth: isChosen ? 2 : 0)
+                RoundedRectangle(cornerRadius: Afterglow.cornerRadius)
+                    .strokeBorder(Afterglow.text, lineWidth: isChosen ? 2 : 0)
             }
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: Afterglow.cornerRadius))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -171,11 +189,13 @@ struct ContentView: View {
 
     private func beginJourney(from mood: MoodPoint, feelings: [String]) {
         let end = destination.end(from: mood)
-        journey = Journey(
+        let newJourney = Journey(
             feelings: feelings,
             destination: destination,
             songs: JourneyBuilder(songs: library).journey(from: mood, to: end)
         )
+        modelContext.insert(SavedJourney(journey: newJourney, start: mood))
+        journey = newJourney
     }
 
     private func loadLibrary() {
@@ -189,5 +209,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: SavedSong.self, inMemory: true)
+        .modelContainer(for: [SavedSong.self, SavedJourney.self], inMemory: true)
 }

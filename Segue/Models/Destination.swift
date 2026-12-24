@@ -16,6 +16,14 @@ nonisolated enum Destination: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var explanation: String {
+        switch self {
+        case .lift: "Starts with your mood, then slowly gets happier"
+        case .calm: "Starts with your mood, then slowly gets softer"
+        case .stay: "Songs that match how you feel right now"
+        }
+    }
+
     /// The spot on the mood map where the journey should end.
     func end(from start: MoodPoint) -> MoodPoint {
         switch self {

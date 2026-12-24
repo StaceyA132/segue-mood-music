@@ -7,6 +7,6 @@ struct SegueApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: SavedSong.self)
+        .modelContainer(for: [SavedSong.self, SavedJourney.self])
     }
 }

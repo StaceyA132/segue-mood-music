@@ -41,6 +41,7 @@ struct JourneyView: View {
         .navigationTitle(journey.destination.rawValue)
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: index)
+        .onChange(of: journey.songs) { updateDiary() }
     }
 
     private var cards: some View {
@@ -95,6 +96,14 @@ struct JourneyView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// Keeps the diary up to date after a "not quite" tap. Replays aren't in the diary.
+    private func updateDiary() {
+        let id = journey.id
+        let search = FetchDescriptor<SavedJourney>(predicate: #Predicate { $0.journeyID == id })
+        guard let saved = try? modelContext.fetch(search).first else { return }
+        saved.songIDs = journey.songs.map(\.id)
     }
 
     private func toggleSaved(_ song: Song) {
