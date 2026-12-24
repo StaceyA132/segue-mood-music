@@ -8,7 +8,7 @@ Type "tired but kind of hopeful" and most mood apps play tired songs. Segue asks
   <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" width="300" alt="Demo: a sad and lonely mood becomes a journey of 8 songs that climbs from blue to gold, then the favorites and the night sky"></a>
 </p>
 
-<p align="center"><em>Click the demo for the sharper video. The few seconds the AI takes to think are trimmed.</em></p>
+
 
 <p align="center">
   <img src="docs/screenshots/ask.png" width="200" alt="The first screen asks how you feel and how you want to feel after 8 songs">
