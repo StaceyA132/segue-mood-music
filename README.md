@@ -5,13 +5,19 @@
 Type "tired but kind of hopeful" and most mood apps play tired songs. Segue asks where you'd like to end up, then builds a playlist of 8 songs that starts at your mood and moves there in small steps.
 
 <p align="center">
+  <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" width="300" alt="Demo: a sad and lonely mood becomes a journey of 8 songs that climbs from blue to gold, then the favorites and the night sky"></a>
+</p>
+
+<p align="center"><em>Click the demo for the sharper video. The few seconds the AI takes to think are trimmed.</em></p>
+
+<p align="center">
   <img src="docs/screenshots/ask.png" width="200" alt="The first screen asks how you feel and how you want to feel after 8 songs">
   <img src="docs/screenshots/journey.png" width="200" alt="A journey with a glowing curve, one dot per song, and a vinyl record sliding out of its sleeve">
   <img src="docs/screenshots/sky.png" width="200" alt="A week of moods drawn as a constellation in a night sky">
   <img src="docs/screenshots/favorites.png" width="200" alt="Favorite songs, each with a dot in its mood color">
 </p>
 
-*Most of the moods in the night sky picture are sample data.*
+*Many of the moods in the night sky are sample data.*
 
 ## What it does
 
